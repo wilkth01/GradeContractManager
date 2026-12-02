@@ -5,17 +5,27 @@ import { log } from "../vite";
 const router = Router();
 
 /**
- * Liveness plus readiness.
+ * Liveness: the process is up and serving HTTP. Never touches the database.
  *
- * Render gates the deploy on this endpoint and rolls a release back when it
- * fails, so answering OK without touching the database would promote a release
- * that cannot reach Neon and then decline to roll it back -- the health check
- * would be reporting only that Node is running, which is never the interesting
- * question.
+ * This is the path Render's health check should poll. Render calls its health
+ * check path continuously, and every database query resets Neon's
+ * scale-to-zero timer, so polling /api/health keeps the compute awake around
+ * the clock and bills it for every hour. Reachability of the database is
+ * still proven at deploy time, because the pre-deploy migration fails (and
+ * cancels the deploy) when the database cannot be reached.
+ */
+router.get("/api/live", (_req, res) => {
+  res.json({ status: "OK" });
+});
+
+/**
+ * Liveness plus readiness. For manual checks and monitors that should notice
+ * a database outage; do not point Render's health check here (see /api/live).
  *
- * The query is deliberately trivial, since Render polls this on an interval,
- * and it is bounded: a hung connection has to fail the check rather than hold
- * the request open until the platform's own timeout.
+ * Answering OK without touching the database would report only that Node is
+ * running. The query is deliberately trivial and bounded: a hung connection
+ * has to fail the check rather than hold the request open until the
+ * platform's own timeout.
  */
 export const HEALTH_DB_TIMEOUT_MS = 5000;
 

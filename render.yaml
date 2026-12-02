@@ -25,8 +25,10 @@ services:
     startCommand: npm run start
 
     # Lets Render tell a broken release from a working one, so a bad deploy
-    # rolls back instead of silently serving errors.
-    healthCheckPath: /api/health
+    # rolls back instead of silently serving errors. Deliberately not
+    # /api/health: that route queries the database, Render polls this path
+    # constantly, and the queries keep Neon awake 24/7 (billed per compute-hour).
+    healthCheckPath: /api/live
 
     envVars:
       - key: NODE_ENV

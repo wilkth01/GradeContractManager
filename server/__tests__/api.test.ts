@@ -642,6 +642,27 @@ describe("Health check", () => {
   });
 });
 
+describe("Liveness check", () => {
+  // Render polls this continuously. It must not query the database, or Neon's
+  // scale-to-zero never triggers and the compute is billed around the clock.
+  it("answers OK without touching the database", async () => {
+    const { db } = await import("./helpers/fakeStorage");
+    db.pingFails = true;
+    try {
+      const res = await request(app).get("/api/live");
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ status: "OK" });
+    } finally {
+      db.pingFails = false;
+    }
+  });
+
+  it("needs no authentication", async () => {
+    const res = await request(app).get("/api/live");
+    expect(res.status).not.toBe(401);
+  });
+});
+
 describe("Class sessions and participation", () => {
   it("creates a session as the class owner", async () => {
     const prof = instructor("prof");

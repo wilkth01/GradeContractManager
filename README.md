@@ -187,7 +187,7 @@ These have to be set in the dashboard:
 |---|---|---|
 | Build Command | `npm install --include=dev && npm run build` | `NODE_ENV=production` makes npm skip devDependencies, and `vite`, `esbuild`, `typescript` and `drizzle-kit` all live there. Without `--include=dev` the build fails. |
 | Pre-Deploy Command | `npm run db:migrate` | Applies migrations before the new code starts. Without it the schema and the code drift apart mid-deploy. A failed migration cancels the deploy instead of releasing code that would crash. |
-| Health Check Path | `/api/health` | Lets Render tell a broken release from a working one, so a bad deploy rolls back rather than silently serving errors. |
+| Health Check Path | `/api/live` | Lets Render tell a broken release from a working one, so a bad deploy rolls back rather than silently serving errors. Use `/api/live`, not `/api/health`: `/api/health` queries the database, and Render polls the path continuously, which keeps Neon's compute awake around the clock and billed. Database reachability is still checked at deploy time by the pre-deploy migration. |
 
 Environment variables to confirm are present: `DATABASE_URL`, `SESSION_SECRET`,
 `TOKEN_ENCRYPTION_KEY`, `CANVAS_BASE_URL`.
